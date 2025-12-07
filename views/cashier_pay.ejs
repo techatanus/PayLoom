@@ -1,0 +1,128 @@
+
+<%- include('partials/cashierbar') %>
+
+<section class="container py-5">
+ <div id="greeting" class="fw-bold fs-5 mb-3 pt-4"></div>
+
+
+<script>
+  function greetUser(name) {
+    const hour = new Date().getHours();
+    let greeting;
+
+    if (hour < 12) {
+      greeting = "Good morning";
+    } else if (hour < 18) {
+      greeting = "Good afternoon";
+    } else {
+      greeting = "Good evening";
+    }
+
+    document.getElementById("greeting").textContent = `${greeting}, ${name}`;
+  }
+
+  // Pass username from backend
+  greetUser("<%= user.name %>");
+</script>
+  <h2 class="mb-4 text-center">Transactions</h2>
+
+  <div class="text-center mb-4">
+    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#payModal">Lipa na
+  <i class="bi bi-telephone-fill me-2"></i> Mpesa
+</button>
+
+  </div>
+
+  <!-- Pay Modal -->
+  <div class="modal fade" id="payModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content p-3">
+        <h5 class="modal-title mb-3">Make Payment</h5>
+     <form id="stkForm">
+  <input type="tel" name="phone" class="form-control mb-3" placeholder="Phone Number" required>
+  <input type="number" name="amount" class="form-control mb-3" placeholder="Amount" required>
+  <button type="submit" class="btn btn-success w-100">Lipa na
+    <i class="bi bi-telephone-fill me-2"></i>  Mpesa
+  </button>
+</form>
+
+<div id="msgToast" class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+  <div class="d-flex">
+    <div id="toastMessage" class="toast-body"></div>
+    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+  </div>
+</div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="table-responsive mt-4">
+    <table class="table table-borderedles table-hover">
+      <thead class="table-light">
+        <tr>
+          <th>Transact ID</th>
+          <th>Name</th>
+          <th>Amount</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+    <% if (transactions.length > 0) { %>
+      <% transactions.forEach(sale => { %>
+        <tr>
+          <td><%= sale.transaction_code %></td>
+          <td><%= sale.name %></td>
+        <td>KES <%= parseFloat(sale.amount).toFixed(2) %></td>
+
+          <td><%= new Date(sale.transaction_date).toLocaleString() %></td>
+        </tr>
+      <% }) %>
+    <% } else { %>
+      <tr>
+        <td colspan="4" class="text-center">No successful transactions yet</td>
+      </tr>
+    <% } %>
+  </tbody>
+    </table>
+  </div>
+</section>
+
+<%- include('partials/footer') %>
+<script>
+document.getElementById("stkForm").addEventListener("submit", async function(e){
+  e.preventDefault();
+  const form = e.target;
+  const data = new URLSearchParams(new FormData(form));
+
+  try {
+    const res = await fetch("/stkpush", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: data
+    });
+
+    const result = await res.json();
+    if(result.success){
+      showToast("STK push sent! Check your phone.", true);
+      form.reset();
+    } else {
+      showToast("Error sending STK push", false);
+    }
+  } catch(err){
+    showToast("Network error", false);
+  }
+});
+
+function showToast(message, success){
+  const toastEl = document.getElementById("msgToast");
+  const toastBody = document.getElementById("toastMessage");
+
+  toastBody.textContent = message;
+  toastEl.classList.toggle("bg-success", success);
+  toastEl.classList.toggle("bg-danger", !success);
+
+  new bootstrap.Toast(toastEl).show();
+}
+</script>
+

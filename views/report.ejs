@@ -1,0 +1,175 @@
+<%- include('partials/sidebar') %>
+
+<div class="container my-4">
+
+  <h1 class="mb-4 pt-5">Executive Dashboard</h1>
+
+  <!-- KPIs Cards -->
+  <div class="row mb-4">
+    <div class="col-md-4 mb-3">
+      <div class="card text-white bg-success h-100">
+        <div class="card-body">
+          <h5 class="card-title">Today's Collection</h5>
+          <h3>KES <%= kpis.today.toFixed(2) %></h3>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4 mb-3">
+      <div class="card text-white bg-primary h-100">
+        <div class="card-body">
+          <h5 class="card-title">This Week</h5>
+          <h3>KES <%= kpis.weekly.toFixed(2) %></h3>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4 mb-3">
+      <div class="card text-white bg-info h-100">
+        <div class="card-body">
+          <h5 class="card-title">This Month</h5>
+          <h3>KES <%= kpis.monthly.toFixed(2) %></h3>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="row mb-4">
+    <div class="col-lg-6 mb-3">
+      <div class="card p-3">
+        <h5>Collections Trend (Last 30 Days)</h5>
+        <canvas id="lineChart"></canvas>
+      </div>
+    </div>
+    <div class="col-lg-6 mb-3">
+      <div class="card p-3">
+        <h5>Payment Status Distribution</h5>
+        <canvas id="pieChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Customers -->
+  <div class="row mb-4">
+    <div class="col-lg-12 mb-3">
+      <div class="card p-3">
+        <h5>Top Customers by Amount Paid</h5>
+        <canvas id="barChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tables -->
+  <div class="row mb-4">
+    <div class="col-lg-6 mb-3">
+      <div class="card p-3">
+        <h5>Pending Transactions</h5>
+        <div class="table-responsive">
+          <table class="table table-striped table-hover align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Transact ID</th>
+                 <th>Phone</th>
+                <th>Amount</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% pendingTransactions.forEach(p => { %>
+                <tr>
+                  <td><%= p.transaction_code %></td>
+                   <td><%= p.phone %></td>
+                  <td>KES <%= parseFloat(p.amount).toFixed(2) %></td>
+                  <td><%= new Date(p.transaction_date).toLocaleString() %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6 mb-3">
+      <div class="card p-3">
+        <h5>Recent Transactions</h5>
+        <div class="table-responsive">
+          <table class="table table-striped table-hover align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Transact ID</th>
+                <th>Phone</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% recentTransactions.forEach(t => { %>
+                <tr>
+                  <td><%= t.transaction_code %></td>
+                  <td><%= t.phone %></td>
+                  <td>KES <%= parseFloat(t.amount).toFixed(2) %></td>
+                  <td><%= t.status %></td>
+                  <td><%= new Date(t.transaction_date).toLocaleString() %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  // Line Chart - Daily Collections
+  const lineCtx = document.getElementById('lineChart').getContext('2d');
+  new Chart(lineCtx, {
+    type: 'line',
+    data: {
+      labels: [<%= dailyCollections.map(d => `'${d.date.toISOString().split('T')[0]}'`).join(',') %>],
+      datasets: [{
+        label: 'Collection Amount ($)',
+        data: [<%= dailyCollections.map(d => d.total).join(',') %>],
+        borderColor: '#4e54c8',
+        backgroundColor: 'rgba(78, 84, 200, 0.2)',
+        fill: true,
+        tension: 0.3
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+
+  // Pie Chart - Status Distribution
+  const pieCtx = document.getElementById('pieChart').getContext('2d');
+  new Chart(pieCtx, {
+    type: 'pie',
+    data: {
+      labels: [<%= statusDistribution.map(s => `'${s.status}'`).join(',') %>],
+      datasets: [{
+        data: [<%= statusDistribution.map(s => s.count).join(',') %>],
+        backgroundColor: ['#28a745', '#ffc107', '#dc3545']
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+
+  // Bar Chart - Top Customers
+  const barCtx = document.getElementById('barChart').getContext('2d');
+  new Chart(barCtx, {
+    type: 'bar',
+    data: {
+      labels: [<%= topCustomers.map(c => `'${c.name}'`).join(',') %>],
+      datasets: [{
+        label: 'Total Paid ($)',
+        data: [<%= topCustomers.map(c => c.total_paid).join(',') %>],
+        backgroundColor: '#007bff'
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+</script>
+
+<%- include('partials/footer') %>

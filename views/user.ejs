@@ -1,0 +1,154 @@
+<%- include('partials/sidebar') %>
+
+<div class="container my-5">
+  <h1 class="mb-4 text-center pt-5">Cashier Management</h1>
+
+  <!-- Add User Button -->
+  <div class="text-center mb-4">
+    <button class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#signUpModal">
+      Add New Cashier
+    </button>
+  </div>
+
+  <!-- Users Table (Example Placeholder) -->
+  <div class="card">
+    <div class="card-body">
+      <h5 class="card-title">Existing Cahiers</h5>
+      <div class="table-responsive">
+<table class="table table-striped table-hover align-middle">
+  <thead class="table-light">
+    <tr>
+      <th>#</th>
+      <th>Name</th>
+      <th>Email</th>
+      <th>Phone</th>
+      <th>Date Joined</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% if (cashiers.length === 0) { %>
+      <tr>
+        <td colspan="5" class="text-center">No cashiers found</td>
+      </tr>
+    <% } else { %>
+      <% cashiers.forEach((c, index) => { %>
+        <tr>
+          <td><%= index + 1 %></td>
+          <td><%= c.name %></td>
+          <td><%= c.email %></td>
+          <td><%= c.phone %></td>
+          <td><%= new Date(c.created_at).toLocaleDateString() %></td>
+        </tr>
+      <% }) %>
+    <% } %>
+  </tbody>
+</table>
+
+      </div>
+    </div>
+  </div>
+</div>
+    <!-- Toast Container -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+  <div id="msgToast" class="toast bg-success text-white" role="alert" data-bs-delay="4000">
+    <div class="toast-body" id="toastMessage"></div>
+  </div>
+</div>
+<!-- Sign Up Modal -->
+<div class="modal fade" id="signUpModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content p-4">
+      <h5 class="modal-title mb-3 text-center">Add Cashier</h5>
+      <form id="users">
+        <div class="mb-3">
+          <input type="text" id="name" name="name" class="form-control" placeholder="UserName" required>
+        </div>
+        <div class="mb-3">
+          <input type="email" id="email" name="email" class="form-control" placeholder="Email" required>
+        </div>
+        <div class="mb-3">
+          <input type="password" id="pass" name="pass" class="form-control" placeholder="Password" required>
+        </div>
+        <div class="mb-3">
+          <input type="password" id="cpass" name="cpass" class="form-control" placeholder="Confirm Password" required>
+        </div>
+        <div class="mb-3">
+          <input type="tel" id="tel" name="tel" class="form-control" placeholder="Phone number" required>
+        </div>
+        <button type="submit" class="btn btn-success w-100">Sign Up</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Optional: Add client-side signup validation
+  document.getElementById('signupForm').addEventListener('submit', function(e) {
+    const pass = this.pass.value;
+    const cpass = this.cpass.value;
+    if(pass !== cpass){
+      e.preventDefault();
+      alert('Passwords do not match!');
+    }
+  });
+</script>
+
+<%- include('partials/footer') %>
+<script>
+  const signupForm = document.querySelector("#users");
+
+  signupForm.addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const name = signupForm.querySelector("input[name='name']").value.trim();
+    const email = signupForm.querySelector("input[name='email']").value.trim();
+    const pass = signupForm.querySelector("input[name='pass']").value;
+    const cpass = signupForm.querySelector("input[name='cpass']").value;
+    const tel = signupForm.querySelector("input[name='tel']").value.trim();
+
+    // Basic validation
+    if (!name) return alert("Full Name is required.");
+    if (!/\S+@\S+\.\S+/.test(email)) return alert("Enter a valid email.");
+    if (pass.length < 6) return alert("Password must be at least 6 characters.");
+    if (pass !== cpass) return alert("Passwords do not match!");
+    if (!/^\d{7,15}$/.test(tel)) return alert("Enter a valid phone number.");
+    
+      // Helper Toast
+  function showToast(message, isSuccess) {
+    const toastEl = document.getElementById("msgToast");
+    const toastBody = document.getElementById("toastMessage");
+    toastBody.textContent = message;
+    toastEl.classList.toggle("bg-success", isSuccess);
+    toastEl.classList.toggle("bg-danger", !isSuccess);
+    new bootstrap.Toast(toastEl).show();
+  }
+
+    // Send to /users route
+    const formData = new URLSearchParams(new FormData(signupForm));
+
+    try {
+      const res = await fetch("/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: formData
+      });
+
+      const result = await res.json();
+
+      if (result.success) {
+        alert(result.message);
+        signupForm.reset();
+        const modalEl = bootstrap.Modal.getInstance(document.getElementById("signUpModal"));
+        modalEl.hide(); // close modal
+      } else {
+        alert(result.error || "Something went wrong");
+      }
+
+    } catch (err) {
+      console.error(err);
+      alert("Network error. Try again.");
+    }
+  });
+</script>
+
+<!----Tech Atanas Hillary from Qaftech, call 0798741201-->
